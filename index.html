@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALEX RIFAS CONTÁBEIS — Painel de Gestão</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0a0a0d',
+                        charcoal: '#141419',
+                        carddark: '#191921',
+                        crimson: {
+                            DEFAULT: '#e60023',
+                            bright: '#ff1e3c',
+                            dark: '#990017',
+                            glow: 'rgba(230, 0, 35, 0.35)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar Dark & Crimson */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c2c38;
+            border-radius: 9999px;
+            border: 2px solid #0a0a0d;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #e60023;
+        }
+
+        body {
+            background-color: #0a0a0d;
+            color: #f3f4f6;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(230, 0, 35, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(255, 30, 60, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+        }
+
+        /* Glass & Neon Accents */
+        .panel-card {
+            background: linear-gradient(145deg, #16161d 0%, #111116 100%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+        }
+
+        .crimson-glow-border {
+            border-color: rgba(230, 0, 35, 0.45);
+            box-shadow: 0 0 20px rgba(230, 0, 35, 0.15);
+        }
+
+        /* Row Highlights by Payment Method */
+        .row-pix {
+            border-left: 4px solid #10b981;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.06) 0%, rgba(25, 25, 33, 0.6) 35%);
+        }
+        .row-wars {
+            border-left: 4px solid #ff1e3c;
+            background: linear-gradient(90deg, rgba(255, 30, 60, 0.08) 0%, rgba(25, 25, 33, 0.6) 35%);
+        }
+        .row-style {
+            border-left: 4px solid #a855f7;
+            background: linear-gradient(90deg, rgba(168, 85, 247, 0.08) 0%, rgba(25, 25, 33, 0.6) 35%);
+        }
+        .row-itens {
+            border-left: 4px solid #f59e0b;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(25, 25, 33, 0.6) 35%);
+        }
+
+        .table-row-item {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .table-row-item:hover {
+            transform: translateX(3px);
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-crimson selection:text-white">
+
+    <!-- ========================================== -->
+    <!-- TOAST NOTIFICATION SYSTEM (NO ALERT/CONFIRM) -->
+    <!-- ========================================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- CONFIRMATION MODAL (CUSTOM REPLACEMENT)    -->
+    <!-- ========================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="panel-card crimson-glow-border rounded-2xl max-w-md w-full p-6 animate-fade-in">
+            <div class="flex items-center gap-3 text-crimson-bright mb-3">
+                <div class="w-10 h-10 rounded-xl bg-crimson/20 flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar Ação</h3>
+            </div>
+            <p id="confirm-message" class="text-gray-300 text-sm mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-semibold transition">
+                    Cancelar
+                </button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-sm font-bold shadow-lg shadow-crimson/30 transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- EDIT RECORD MODAL                          -->
+    <!-- ========================================== -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="panel-card crimson-glow-border rounded-2xl max-w-lg w-full p-6 animate-fade-in">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-crimson-bright"></i>
+                    Editar Lançamento
+                </h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Vendedor</label>
+                        <select id="edit-seller" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                            <option value="Alex">Alex</option>
+                            <option value="DuFlow">DuFlow</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Data e Hora</label>
+                        <input type="text" id="edit-datetime" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Cliente / Participante</label>
+                        <input type="text" id="edit-client" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-crimson focus:outline-none" required>
+                    </div>
+                    <div id="edit-item-wrapper">
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Item / Descrição</label>
+                        <input type="text" id="edit-item" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Unidades / Cotas</label>
+                        <input type="number" step="1" min="1" id="edit-units" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Pagamento</label>
+                        <select id="edit-payment" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                            <option value="PIX">PIX</option>
+                            <option value="WARS">WARS</option>
+                            <option value="STYLE">STYLE</option>
+                            <option value="ITENS">ITENS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Valor</label>
+                        <input type="number" step="0.01" min="0" id="edit-amount" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1.5">Status</label>
+                    <select id="edit-status" class="w-full bg-obsidian border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                        <option value="Pago">Pago</option>
+                        <option value="Pendente">Pendente</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 pt-3 border-t border-white/10">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-semibold transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-sm font-bold shadow-lg shadow-crimson/30 transition">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. LOGIN SCREEN                            -->
+    <!-- ========================================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="panel-card crimson-glow-border rounded-3xl max-w-md w-full p-8 sm:p-10 relative overflow-hidden animate-fade-in">
+            <!-- Top Crimson Accent Bar -->
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-crimson-dark via-crimson-bright to-crimson-dark"></div>
+            
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-crimson to-crimson-dark mx-auto flex items-center justify-center shadow-lg shadow-crimson/40 mb-4 border border-white/10">
+                    <i class="fa-solid fa-crown text-2xl text-white"></i>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                    ALEX <span class="text-crimson-bright">RIFAS</span>
+                </h1>
+                <p class="text-xs font-mono uppercase tracking-widest text-gray-400 mt-1">Contábeis & Controle de Vendas</p>
+            </div>
+
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label for="login-user" class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Operador / Vendedor</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </span>
+                        <input type="text" id="login-user" placeholder="Alex ou DuFlow" autocomplete="username" required
+                            class="w-full bg-obsidian border border-white/15 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-600 focus:border-crimson-bright focus:ring-2 focus:ring-crimson/30 focus:outline-none transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="login-pass" class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Senha de Acesso</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-500">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" required
+                            class="w-full bg-obsidian border border-white/15 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-600 focus:border-crimson-bright focus:ring-2 focus:ring-crimson/30 focus:outline-none transition">
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-xs font-semibold text-crimson-bright bg-crimson/10 border border-crimson/30 rounded-xl p-3 text-center">
+                    <i class="fa-solid fa-circle-xmark mr-1"></i> Usuário ou senha incorretos!
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 rounded-xl bg-gradient-to-r from-crimson to-crimson-bright hover:from-crimson-bright hover:to-crimson text-white font-extrabold tracking-wide uppercase text-sm shadow-lg shadow-crimson/30 transition transform active:scale-[0.99]">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i> Acessar Painel
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-gray-500">
+                <span>Acesso Restrito: <strong class="text-gray-300">Alex</strong> & <strong class="text-gray-300">DuFlow</strong></span>
+                <span class="font-mono text-crimson-bright"><i class="fa-solid fa-shield-halved"></i> v2.0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. MAIN DASHBOARD APPLICATION              -->
+    <!-- ========================================== -->
+    <div id="app-dashboard" class="hidden min-h-screen flex flex-col">
+
+        <!-- TOP NAVBAR -->
+        <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-white/10">
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson to-crimson-dark flex items-center justify-center shadow-md shadow-crimson/40 border border-white/10">
+                        <i class="fa-solid fa-fire-flame-curved text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-none">
+                            ALEX RIFAS <span class="text-crimson-bright">CONTÁBEIS</span>
+                        </h1>
+                        <p class="text-[11px] font-mono text-gray-400 mt-0.5">GESTÃO DE RIFAS, TROCAS & VENDAS</p>
+                    </div>
+                </div>
+
+                <!-- Search & Seller Filter -->
+                <div class="flex flex-wrap items-center gap-2.5 flex-1 max-w-2xl justify-end">
+                    <div class="relative flex-1 min-w-[180px] max-w-xs">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                        <input type="text" id="global-search" placeholder="Buscar cliente, item, data..."
+                            class="w-full bg-charcoal border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-gray-500 focus:border-crimson focus:outline-none">
+                    </div>
+
+                    <div class="flex items-center bg-charcoal border border-white/10 rounded-xl p-1 text-xs font-semibold">
+                        <button onclick="setSellerFilter('ALL')" id="filter-seller-ALL" class="seller-filter-btn px-3 py-1.5 rounded-lg bg-crimson text-white transition">Todos</button>
+                        <button onclick="setSellerFilter('Alex')" id="filter-seller-Alex" class="seller-filter-btn px-3 py-1.5 rounded-lg text-gray-400 hover:text-white transition">Alex</button>
+                        <button onclick="setSellerFilter('DuFlow')" id="filter-seller-DuFlow" class="seller-filter-btn px-3 py-1.5 rounded-lg text-gray-400 hover:text-white transition">DuFlow</button>
+                    </div>
+                </div>
+
+                <!-- Backup Controls & User Profile -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="hidden md:flex items-center gap-1.5">
+                        <button onclick="exportJSON()" title="Baixar Backup JSON para enviar ao parceiro" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-300 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download text-crimson-bright"></i> Backup
+                        </button>
+                        <label title="Restaurar Backup JSON" class="cursor-pointer px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-300 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-upload text-emerald-400"></i> Importar
+                            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                        <button onclick="exportCSV()" title="Exportar Planilha Excel/CSV" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-300 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel text-emerald-500"></i> CSV
+                        </button>
+                    </div>
+
+                    <!-- Logged User Badge -->
+                    <div class="flex items-center gap-2.5 bg-charcoal border border-crimson/40 rounded-xl pl-3 pr-1.5 py-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="text-xs font-bold text-white" id="current-user-display">Alex</span>
+                        </div>
+                        <button onclick="logout()" title="Sair do sistema" class="p-1.5 rounded-lg bg-crimson/20 hover:bg-crimson text-crimson-bright hover:text-white transition text-xs">
+                            <i class="fa-solid fa-power-off"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Backup Bar -->
+            <div class="flex md:hidden items-center justify-center gap-2 px-4 pb-2.5 border-t border-white/5 pt-2">
+                <button onclick="exportJSON()" class="px-3 py-1.5 rounded-lg bg-white/5 text-xs font-semibold text-gray-300">
+                    <i class="fa-solid fa-download text-crimson-bright mr-1"></i> Backup JSON
+                </button>
+                <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 text-xs font-semibold text-gray-300">
+                    <i class="fa-solid fa-upload text-emerald-400 mr-1"></i> Importar
+                    <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                </label>
+                <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-white/5 text-xs font-semibold text-gray-300">
+                    <i class="fa-solid fa-file-csv text-emerald-500 mr-1"></i> Excel
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT GRID (2 COLUMNS ON DESKTOP) -->
+        <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+            
+            <!-- TOP SUMMARY KPI CARDS (REAL-TIME TOTALS) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <!-- Total PIX -->
+                <div class="panel-card rounded-2xl p-5 border-l-4 border-emerald-500 relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Soma Total PIX</p>
+                            <h2 id="total-pix" class="text-2xl sm:text-3xl font-black font-mono text-emerald-400 mt-1">R$ 0,00</h2>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl">
+                            <i class="fa-brands fa-pix"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                        <span>Alex: <strong id="pix-alex" class="text-gray-200">R$ 0,00</strong></span>
+                        <span>DuFlow: <strong id="pix-duflow" class="text-gray-200">R$ 0,00</strong></span>
+                    </div>
+                </div>
+
+                <!-- Total WARS -->
+                <div class="panel-card rounded-2xl p-5 border-l-4 border-crimson-bright relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Soma Total WARS</p>
+                            <h2 id="total-wars" class="text-2xl sm:text-3xl font-black font-mono text-crimson-bright mt-1">0 WAR</h2>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-crimson/20 text-crimson-bright flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-khanda"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                        <span>Alex: <strong id="wars-alex" class="text-gray-200">0</strong></span>
+                        <span>DuFlow: <strong id="wars-duflow" class="text-gray-200">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Total STYLE -->
+                <div class="panel-card rounded-2xl p-5 border-l-4 border-purple-500 relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Soma Total STYLE</p>
+                            <h2 id="total-style" class="text-2xl sm:text-3xl font-black font-mono text-purple-400 mt-1">0 STYLE</h2>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-gem"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                        <span>Alex: <strong id="style-alex" class="text-gray-200">0</strong></span>
+                        <span>DuFlow: <strong id="style-duflow" class="text-gray-200">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Total ITENS & Pendentes -->
+                <div class="panel-card rounded-2xl p-5 border-l-4 border-amber-500 relative overflow-hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Total ITENS / Trocas</p>
+                            <h2 id="total-itens" class="text-2xl sm:text-3xl font-black font-mono text-amber-400 mt-1">0 ITENS</h2>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                        <span>Pagos: <strong id="count-paid" class="text-emerald-400">0</strong></span>
+                        <span>Pendentes: <strong id="count-pending" class="text-amber-400">0</strong></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2-COLUMN WORKSPACE: LEFT (CATEGORIES & TABLES) | RIGHT (CLIENTES COM PRIORIDADE) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                <!-- LEFT COLUMN (8/12 on XL screens) -->
+                <div class="xl:col-span-8 space-y-6">
+
+                    <!-- CATEGORY NAVIGATION TABS + DEMO CLEAR -->
+                    <div class="panel-card rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button onclick="switchTab('all')" id="tab-all" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-crimson text-white shadow-md shadow-crimson/30 transition flex items-center gap-2">
+                                <i class="fa-solid fa-layer-group"></i> Visão Geral (Todas)
+                            </button>
+                            <button onclick="switchTab('vendas')" id="tab-vendas" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white hover:bg-white/5 transition flex items-center gap-2">
+                                <i class="fa-solid fa-tags text-purple-400"></i> Vendas: Style & Geral
+                            </button>
+                            <button onclick="switchTab('rifa17')" id="tab-rifa17" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white hover:bg-white/5 transition flex items-center gap-2">
+                                <i class="fa-solid fa-ticket text-crimson-bright"></i> Rifa de 17 WAR
+                            </button>
+                            <button onclick="switchTab('rifaasa')" id="tab-rifaasa" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white hover:bg-white/5 transition flex items-center gap-2">
+                                <i class="fa-solid fa-feather-pointed text-amber-400"></i> Rifa da Asa WAR 1.0
+                            </button>
+                        </div>
+
+                        <button id="clear-demo-btn" onclick="confirmClearAll()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-crimson/20 text-gray-400 hover:text-crimson-bright text-xs font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash-can"></i> Zerar Planilha
+                        </button>
+                    </div>
+
+                    <!-- ========================================================= -->
+                    <!-- SECTION 1: VENDAS (STYLE / PIX / WARS / ITENS)            -->
+                    <!-- ========================================================= -->
+                    <section id="section-vendas" class="category-section panel-card rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/10 bg-gradient-to-r from-purple-950/30 via-charcoal to-charcoal flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                                    <i class="fa-solid fa-bag-shopping text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">VENDAS: STYLE & ITENS</h3>
+                                    <p class="text-xs text-gray-400">Controle de vendas diretas e trocas (PIX, WARS, STYLE, ITENS)</p>
+                                </div>
+                            </div>
+                            <span id="badge-count-vendas" class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 font-mono text-xs font-bold">0 registros</span>
+                        </div>
+
+                        <!-- Form Vendas -->
+                        <form onsubmit="handleAddRecord(event, 'vendas')" class="p-5 bg-obsidian/50 border-b border-white/10">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Vendedor</label>
+                                    <select name="seller" class="seller-select w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="Alex">Alex</option>
+                                        <option value="DuFlow">DuFlow</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Item / Produto</label>
+                                    <input type="text" name="item" value="Style" placeholder="Ex: Style, Asa..." required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Cliente (Nick)</label>
+                                    <input type="text" name="client" placeholder="Nick do comprador" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Unidades</label>
+                                    <input type="number" name="units" value="1" min="1" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Pagamento</label>
+                                    <select name="payment" class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="PIX">PIX (R$)</option>
+                                        <option value="WARS">WARS</option>
+                                        <option value="STYLE">STYLE</option>
+                                        <option value="ITENS">ITENS</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Valor da Venda</label>
+                                    <input type="number" name="amount" step="0.01" min="0" placeholder="0.00" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-white/5">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Status:</label>
+                                        <select name="status" class="bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-crimson focus:outline-none">
+                                            <option value="Pago">✅ Pago</option>
+                                            <option value="Pendente">⏳ Pendente</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Data/Hora:</label>
+                                        <input type="text" name="datetime" class="auto-datetime bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-gray-300 w-36 focus:border-crimson focus:outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs sm:text-sm font-bold shadow-lg shadow-crimson/25 transition flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Registrar Venda
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Table Vendas -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-white/[0.03] text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-white/10">
+                                        <th class="py-3 px-4">Data / Hora</th>
+                                        <th class="py-3 px-4">Vendedor</th>
+                                        <th class="py-3 px-4">Cliente</th>
+                                        <th class="py-3 px-4">Item / Unid.</th>
+                                        <th class="py-3 px-4">Pagamento</th>
+                                        <th class="py-3 px-4">Valor</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-vendas" class="text-sm divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- ========================================================= -->
+                    <!-- SECTION 2: RIFA DE 17 WAR                                 -->
+                    <!-- ========================================================= -->
+                    <section id="section-rifa17" class="category-section panel-card rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/10 bg-gradient-to-r from-crimson/20 via-charcoal to-charcoal flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-crimson/20 border border-crimson/40 flex items-center justify-center text-crimson-bright">
+                                    <i class="fa-solid fa-ticket text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">RIFA DE 17 WAR</h3>
+                                    <p class="text-xs text-gray-400">Controle de participantes, pagamentos em WAR e pagamentos no PIX</p>
+                                </div>
+                            </div>
+
+                            <!-- Specific Counters for Rifa 17 WAR -->
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                                <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-gray-200">
+                                    <i class="fa-solid fa-users text-gray-400 mr-1"></i> Cotas: <strong id="r17-cotas" class="text-white">0</strong>
+                                </span>
+                                <span class="px-3 py-1.5 rounded-xl bg-crimson/15 border border-crimson/30 text-crimson-bright">
+                                    <i class="fa-solid fa-khanda mr-1"></i> Pago WAR: <strong id="r17-war-total">0</strong> (<span id="r17-war-count">0</span>)
+                                </span>
+                                <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                                    <i class="fa-brands fa-pix mr-1"></i> Pago PIX: <strong id="r17-pix-total">R$ 0,00</strong> (<span id="r17-pix-count">0</span>)
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Form Rifa 17 WAR -->
+                        <form onsubmit="handleAddRecord(event, 'rifa17')" class="p-5 bg-obsidian/50 border-b border-white/10">
+                            <input type="hidden" name="item" value="Rifa de 17 WAR">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Vendedor</label>
+                                    <select name="seller" class="seller-select w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="Alex">Alex</option>
+                                        <option value="DuFlow">DuFlow</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Participante (Nick)</label>
+                                    <input type="text" name="client" placeholder="Nick do participante" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Cotas / Números</label>
+                                    <input type="number" name="units" value="1" min="1" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Pagou Em</label>
+                                    <select name="payment" class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="WARS">Pagou em WAR</option>
+                                        <option value="PIX">Pagou no PIX</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Valor (WAR ou R$)</label>
+                                    <input type="number" name="amount" step="0.01" min="0" placeholder="Ex: 17 ou R$" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-white/5">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Status:</label>
+                                        <select name="status" class="bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-crimson focus:outline-none">
+                                            <option value="Pago">✅ Pago</option>
+                                            <option value="Pendente">⏳ Pendente</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Data/Hora:</label>
+                                        <input type="text" name="datetime" class="auto-datetime bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-gray-300 w-36 focus:border-crimson focus:outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs sm:text-sm font-bold shadow-lg shadow-crimson/25 transition flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Adicionar Participante
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Table Rifa 17 WAR -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-white/[0.03] text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-white/10">
+                                        <th class="py-3 px-4">Data / Hora</th>
+                                        <th class="py-3 px-4">Vendedor</th>
+                                        <th class="py-3 px-4">Participante</th>
+                                        <th class="py-3 px-4">Cotas</th>
+                                        <th class="py-3 px-4">Modalidade Pgto</th>
+                                        <th class="py-3 px-4">Valor</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-rifa17" class="text-sm divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- ========================================================= -->
+                    <!-- SECTION 3: RIFA DA ASA WAR 1.0                            -->
+                    <!-- ========================================================= -->
+                    <section id="section-rifaasa" class="category-section panel-card rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/10 bg-gradient-to-r from-amber-950/30 via-charcoal to-charcoal flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                    <i class="fa-solid fa-feather-pointed text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">RIFA DA ASA WAR 1.0</h3>
+                                    <p class="text-xs text-gray-400">Controle de participantes, pagamentos no PIX e pagamentos em STYLE</p>
+                                </div>
+                            </div>
+
+                            <!-- Specific Counters for Rifa Asa WAR 1.0 -->
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                                <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-gray-200">
+                                    <i class="fa-solid fa-users text-gray-400 mr-1"></i> Cotas: <strong id="rasa-cotas" class="text-white">0</strong>
+                                </span>
+                                <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                                    <i class="fa-brands fa-pix mr-1"></i> Pago PIX: <strong id="rasa-pix-total">R$ 0,00</strong> (<span id="rasa-pix-count">0</span>)
+                                </span>
+                                <span class="px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                                    <i class="fa-solid fa-gem mr-1"></i> Pago STYLE: <strong id="rasa-style-total">0</strong> (<span id="rasa-style-count">0</span>)
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Form Rifa Asa WAR 1.0 -->
+                        <form onsubmit="handleAddRecord(event, 'rifaasa')" class="p-5 bg-obsidian/50 border-b border-white/10">
+                            <input type="hidden" name="item" value="Rifa Asa WAR 1.0">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Vendedor</label>
+                                    <select name="seller" class="seller-select w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="Alex">Alex</option>
+                                        <option value="DuFlow">DuFlow</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Participante (Nick)</label>
+                                    <input type="text" name="client" placeholder="Nick do participante" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Cotas / Números</label>
+                                    <input type="number" name="units" value="1" min="1" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Pagou Em</label>
+                                    <select name="payment" class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:border-crimson focus:outline-none">
+                                        <option value="PIX">Pagou no PIX</option>
+                                        <option value="STYLE">Pagou em STYLE</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Valor (R$ ou STYLE)</label>
+                                    <input type="number" name="amount" step="0.01" min="0" placeholder="Valor pago" required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-crimson focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-white/5">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Status:</label>
+                                        <select name="status" class="bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-crimson focus:outline-none">
+                                            <option value="Pago">✅ Pago</option>
+                                            <option value="Pendente">⏳ Pendente</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-bold uppercase text-gray-400">Data/Hora:</label>
+                                        <input type="text" name="datetime" class="auto-datetime bg-charcoal border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-gray-300 w-36 focus:border-crimson focus:outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs sm:text-sm font-bold shadow-lg shadow-crimson/25 transition flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Adicionar Participante
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Table Rifa Asa WAR 1.0 -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-white/[0.03] text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-white/10">
+                                        <th class="py-3 px-4">Data / Hora</th>
+                                        <th class="py-3 px-4">Vendedor</th>
+                                        <th class="py-3 px-4">Participante</th>
+                                        <th class="py-3 px-4">Cotas</th>
+                                        <th class="py-3 px-4">Modalidade Pgto</th>
+                                        <th class="py-3 px-4">Valor</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-rifaasa" class="text-sm divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- RIGHT COLUMN (4/12): PAINEL "CLIENTES COM PRIORIDADE"     -->
+                <!-- ========================================================= -->
+                <aside class="xl:col-span-4 space-y-6 xl:sticky xl:top-24">
+                    <div class="panel-card crimson-glow-border rounded-2xl overflow-hidden">
+                        <!-- Header -->
+                        <div class="p-5 border-b border-white/10 bg-gradient-to-r from-crimson/25 via-charcoal to-charcoal flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-crimson/20 border border-crimson/50 flex items-center justify-center text-crimson-bright shadow-inner">
+                                    <i class="fa-solid fa-crown text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-black text-white tracking-tight uppercase">Clientes com Prioridade</h3>
+                                    <p class="text-[11px] text-gray-400">Clique no nick para editar na hora • Destaque VIP</p>
+                                </div>
+                            </div>
+                            <span id="vip-count-badge" class="px-2.5 py-1 rounded-lg bg-crimson/20 text-crimson-bright font-mono text-xs font-bold">0 VIPs</span>
+                        </div>
+
+                        <!-- Add VIP Client Form -->
+                        <form onsubmit="handleAddVip(event)" class="p-4 bg-obsidian/60 border-b border-white/10 space-y-3">
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-7">
+                                    <input type="text" id="vip-nick-input" placeholder="Nick do Cliente VIP..." required
+                                        class="w-full bg-charcoal border border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-500 focus:border-crimson focus:outline-none">
+                                </div>
+                                <div class="col-span-5">
+                                    <select id="vip-color-input" class="w-full bg-charcoal border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white focus:border-crimson focus:outline-none">
+                                        <option value="#fbbf24">🟡 Ouro VIP</option>
+                                        <option value="#ff1e3c">🔴 Vermelho Rubi</option>
+                                        <option value="#a855f7">🟣 Roxo Lendário</option>
+                                        <option value="#10b981">🟢 Esmeralda</option>
+                                        <option value="#38bdf8">🔵 Azul Diamante</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" id="vip-tag-input" placeholder="Etiqueta (ex: Top Comprador, Paga Rápido)"
+                                    class="flex-1 bg-charcoal border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-crimson focus:outline-none">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs font-bold shadow-md shadow-crimson/25 transition whitespace-nowrap">
+                                    <i class="fa-solid fa-star mr-1"></i> Add VIP
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- VIP List -->
+                        <div id="vip-list-container" class="p-4 space-y-2.5 max-h-[540px] overflow-y-auto">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Ranking Automático de Quem Mais Compra -->
+                        <div class="p-4 bg-obsidian/80 border-t border-white/10">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-fire text-crimson-bright"></i> Top Compradores (Automático)
+                            </h4>
+                            <div id="top-buyers-auto" class="space-y-1.5 text-xs">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="border-t border-white/5 py-4 px-6 text-center text-xs text-gray-500 font-mono">
+            ALEX RIFAS CONTÁBEIS • Sistema de Controle Interno (Alex & DuFlow) • Dados salvos localmente no navegador
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC               -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 1. STATE & CONSTANTS
+        // ==========================================
+        const STORAGE_KEYS = {
+            AUTH: 'alex_rifas_auth_user',
+            RECORDS: 'alex_rifas_records_v1',
+            VIPS: 'alex_rifas_vips_v1'
+        };
+
+        const VALID_USERS = {
+            'alex': { display: 'Alex', pass: 'SHC' },
+            'duflow': { display: 'DuFlow', pass: 'SHC' }
+        };
+
+        let currentUser = null;
+        let currentTab = 'all';
+        let currentSellerFilter = 'ALL';
+        let searchQuery = '';
+        let records = [];
+        let vipClients = [];
+
+        // Initial Realistic Demo Data (used only on first load if empty)
+        const DEFAULT_RECORDS = [
+            {
+                id: 'rec_1',
+                category: 'vendas',
+                seller: 'Alex',
+                item: 'Style',
+                client: 'ReiDoPvP',
+                units: 5,
+                payment: 'PIX',
+                amount: 75.00,
+                status: 'Pago',
+                datetime: '10/12/2026 19:40'
+            },
+            {
+                id: 'rec_2',
+                category: 'vendas',
+                seller: 'DuFlow',
+                item: 'Style',
+                client: 'ShadowBR',
+                units: 2,
+                payment: 'WARS',
+                amount: 10,
+                status: 'Pago',
+                datetime: '10/12/2026 20:15'
+            },
+            {
+                id: 'rec_3',
+                category: 'rifa17',
+                seller: 'Alex',
+                item: 'Rifa de 17 WAR',
+                client: 'ReiDoPvP',
+                units: 2,
+                payment: 'WARS',
+                amount: 34,
+                status: 'Pago',
+                datetime: '10/12/2026 20:32'
+            },
+            {
+                id: 'rec_4',
+                category: 'rifa17',
+                seller: 'DuFlow',
+                item: 'Rifa de 17 WAR',
+                client: 'KratosWar',
+                units: 1,
+                payment: 'PIX',
+                amount: 45.00,
+                status: 'Pendente',
+                datetime: '10/12/2026 20:50'
+            },
+            {
+                id: 'rec_5',
+                category: 'rifaasa',
+                seller: 'Alex',
+                item: 'Rifa Asa WAR 1.0',
+                client: 'LordDark',
+                units: 3,
+                payment: 'STYLE',
+                amount: 150,
+                status: 'Pago',
+                datetime: '10/12/2026 21:05'
+            }
+        ];
+
+        const DEFAULT_VIPS = [
+            { id: 'vip_1', nick: 'ReiDoPvP', color: '#fbbf24', tag: 'Top 1 Comprador' },
+            { id: 'vip_2', nick: 'LordDark', color: '#ff1e3c', tag: 'Prioridade Máxima' },
+            { id: 'vip_3', nick: 'ShadowBR', color: '#a855f7', tag: 'Paga na Hora' }
+        ];
+
+        // ==========================================
+        // 2. INITIALIZATION & AUTHENTICATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            checkSession();
+            updateAllDateTimeInputs();
+            setInterval(updateEmptyDateTimeInputs, 30000);
+
+            // Global search listener
+            document.getElementById('global-search').addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                renderAll();
+            });
+        });
+
+        function loadData() {
+            const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+            const savedVips = localStorage.getItem(STORAGE_KEYS.VIPS);
+
+            if (savedRecords !== null) {
+                try { records = JSON.parse(savedRecords); } catch { records = [...DEFAULT_RECORDS]; }
+            } else {
+                records = [...DEFAULT_RECORDS];
+                saveRecords();
+            }
+
+            if (savedVips !== null) {
+                try { vipClients = JSON.parse(savedVips); } catch { vipClients = [...DEFAULT_VIPS]; }
+            } else {
+                vipClients = [...DEFAULT_VIPS];
+                saveVips();
+            }
+        }
+
+        function saveRecords() {
+            localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+        }
+
+        function saveVips() {
+            localStorage.setItem(STORAGE_KEYS.VIPS, JSON.stringify(vipClients));
+        }
+
+        function checkSession() {
+            const savedUser = sessionStorage.getItem(STORAGE_KEYS.AUTH) || localStorage.getItem(STORAGE_KEYS.AUTH);
+            if (savedUser && VALID_USERS[savedUser.toLowerCase()]) {
+                loginSuccess(VALID_USERS[savedUser.toLowerCase()].display);
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-dashboard').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userRaw = document.getElementById('login-user').value.trim().toLowerCase();
+            const passRaw = document.getElementById('login-pass').value.trim();
+            const errorEl = document.getElementById('login-error');
+
+            if (VALID_USERS[userRaw] && VALID_USERS[userRaw].pass === passRaw) {
+                errorEl.classList.add('hidden');
+                const displayName = VALID_USERS[userRaw].display;
+                localStorage.setItem(STORAGE_KEYS.AUTH, displayName);
+                loginSuccess(displayName);
+                showToast(`Bem-vindo, ${displayName}! Painel carregado.`, 'success');
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        });
+
+        function loginSuccess(displayName) {
+            currentUser = displayName;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-dashboard').classList.remove('hidden');
+            document.getElementById('current-user-display').textContent = displayName;
+
+            // Pre-select logged seller in all forms
+            document.querySelectorAll('.seller-select').forEach(sel => {
+                sel.value = displayName;
+            });
+
+            renderAll();
+        }
+
+        function logout() {
+            localStorage.removeItem(STORAGE_KEYS.AUTH);
+            sessionStorage.removeItem(STORAGE_KEYS.AUTH);
+            currentUser = null;
+            document.getElementById('login-pass').value = '';
+            document.getElementById('app-dashboard').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            showToast('Sessão encerrada com segurança.', 'info');
+        }
+
+        // ==========================================
+        // 3. DATE & TIME HELPERS
+        // ==========================================
+        function getFormattedNow() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+        }
+
+        function updateAllDateTimeInputs() {
+            const nowStr = getFormattedNow();
+            document.querySelectorAll('.auto-datetime').forEach(input => {
+                input.value = nowStr;
+            });
+        }
+
+        function updateEmptyDateTimeInputs() {
+            const nowStr = getFormattedNow();
+            document.querySelectorAll('.auto-datetime').forEach(input => {
+                if (!input.matches(':focus')) {
+                    input.value = nowStr;
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. CRUD RECORDS (VENDAS & RIFAS)
+        // ==========================================
+        function handleAddRecord(event, category) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const newRecord = {
+                id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                category: category,
+                seller: formData.get('seller') || currentUser || 'Alex',
+                item: (formData.get('item') || '').trim() || 'Item',
+                client: (formData.get('client') || '').trim(),
+                units: parseInt(formData.get('units'), 10) || 1,
+                payment: formData.get('payment'),
+                amount: parseFloat(formData.get('amount')) || 0,
+                status: formData.get('status') || 'Pago',
+                datetime: (formData.get('datetime') || '').trim() || getFormattedNow()
+            };
+
+            records.unshift(newRecord);
+            saveRecords();
+            renderAll();
+
+            // Reset client & amount fields while keeping seller & default item
+            form.querySelector('[name="client"]').value = '';
+            form.querySelector('[name="amount"]').value = '';
+            const unitsInput = form.querySelector('[name="units"]');
+            if (unitsInput) unitsInput.value = 1;
+            const dtInput = form.querySelector('[name="datetime"]');
+            if (dtInput) dtInput.value = getFormattedNow();
+
+            showToast(`Lançamento adicionado para ${newRecord.client}!`, 'success');
+        }
+
+        function toggleRecordStatus(id) {
+            const idx = records.findIndex(r => r.id === id);
+            if (idx !== -1) {
+                records[idx].status = records[idx].status === 'Pago' ? 'Pendente' : 'Pago';
+                saveRecords();
+                renderAll();
+                showToast(`Status alterado para ${records[idx].status}`, 'info');
+            }
+        }
+
+        function deleteRecord(id) {
+            openConfirmModal(
+                'Excluir Lançamento',
+                'Tem certeza que deseja remover este registro da planilha? Essa ação não pode ser desfeita.',
+                () => {
+                    records = records.filter(r => r.id !== id);
+                    saveRecords();
+                    renderAll();
+                    showToast('Registro removido.', 'info');
+                }
+            );
+        }
+
+        function openEditModal(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('edit-id').value = rec.id;
+            document.getElementById('edit-seller').value = rec.seller;
+            document.getElementById('edit-datetime').value = rec.datetime;
+            document.getElementById('edit-client').value = rec.client;
+            document.getElementById('edit-item').value = rec.item;
+            document.getElementById('edit-units').value = rec.units;
+            document.getElementById('edit-payment').value = rec.payment;
+            document.getElementById('edit-amount').value = rec.amount;
+            document.getElementById('edit-status').value = rec.status;
+
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('edit-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const idx = records.findIndex(r => r.id === id);
+            if (idx !== -1) {
+                records[idx] = {
+                    ...records[idx],
+                    seller: document.getElementById('edit-seller').value,
+                    datetime: document.getElementById('edit-datetime').value.trim(),
+                    client: document.getElementById('edit-client').value.trim(),
+                    item: document.getElementById('edit-item').value.trim(),
+                    units: parseInt(document.getElementById('edit-units').value, 10) || 1,
+                    payment: document.getElementById('edit-payment').value,
+                    amount: parseFloat(document.getElementById('edit-amount').value) || 0,
+                    status: document.getElementById('edit-status').value
+                };
+                saveRecords();
+                renderAll();
+                closeEditModal();
+                showToast('Lançamento atualizado com sucesso!', 'success');
+            }
+        });
+
+        function confirmClearAll() {
+            openConfirmModal(
+                'Zerar Toda a Planilha',
+                'Isso vai apagar todos os lançamentos atuais para você começar do zero. Os Clientes com Prioridade serão mantidos. Continuar?',
+                () => {
+                    records = [];
+                    saveRecords();
+                    renderAll();
+                    showToast('Planilha zerada com sucesso!', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 5. VIP CLIENTS ("CLIENTES COM PRIORIDADE")
+        // ==========================================
+        function handleAddVip(event) {
+            event.preventDefault();
+            const nickInput = document.getElementById('vip-nick-input');
+            const colorInput = document.getElementById('vip-color-input');
+            const tagInput = document.getElementById('vip-tag-input');
+
+            const nick = nickInput.value.trim();
+            if (!nick) return;
+
+            vipClients.unshift({
+                id: 'vip_' + Date.now(),
+                nick: nick,
+                color: colorInput.value,
+                tag: tagInput.value.trim() || 'VIP Prioridade'
+            });
+
+            saveVips();
+            renderAll();
+
+            nickInput.value = '';
+            tagInput.value = '';
+            showToast(`${nick} adicionado aos Clientes com Prioridade!`, 'success');
+        }
+
+        function updateVipNick(id, newNick) {
+            const trimmed = newNick.trim();
+            if (!trimmed) return;
+            const vip = vipClients.find(v => v.id === id);
+            if (vip && vip.nick !== trimmed) {
+                vip.nick = trimmed;
+                saveVips();
+                renderAll();
+                showToast(`Nick VIP atualizado para ${trimmed}`, 'info');
+            }
+        }
+
+        function updateVipColor(id, newColor) {
+            const vip = vipClients.find(v => v.id === id);
+            if (vip) {
+                vip.color = newColor;
+                saveVips();
+                renderAll();
+            }
+        }
+
+        function deleteVip(id) {
+            vipClients = vipClients.filter(v => v.id !== id);
+            saveVips();
+            renderAll();
+            showToast('Cliente removido da lista VIP.', 'info');
+        }
+
+        function getVipMatch(clientNick) {
+            if (!clientNick) return null;
+            const target = clientNick.trim().toLowerCase();
+            return vipClients.find(v => v.nick.trim().toLowerCase() === target) || null;
+        }
+
+        // ==========================================
+        // 6. TABS & FILTERS
+        // ==========================================
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-crimson', 'text-white', 'shadow-md', 'shadow-crimson/30');
+                btn.classList.add('text-gray-400', 'hover:text-white', 'hover:bg-white/5');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-gray-400', 'hover:text-white', 'hover:bg-white/5');
+                activeBtn.classList.add('bg-crimson', 'text-white', 'shadow-md', 'shadow-crimson/30');
+            }
+
+            const sections = ['vendas', 'rifa17', 'rifaasa'];
+            sections.forEach(sec => {
+                const el = document.getElementById(`section-${sec}`);
+                if (tab === 'all' || tab === sec) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        function setSellerFilter(seller) {
+            currentSellerFilter = seller;
+            document.querySelectorAll('.seller-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-crimson', 'text-white');
+                btn.classList.add('text-gray-400', 'hover:text-white');
+            });
+            const activeBtn = document.getElementById(`filter-seller-${seller}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-gray-400', 'hover:text-white');
+                activeBtn.classList.add('bg-crimson', 'text-white');
+            }
+            renderAll();
+        }
+
+        // ==========================================
+        // 7. RENDERING & CALCULATIONS
+        // ==========================================
+        function formatCurrencyBRL(val) {
+            return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatNumberClean(val) {
+            const num = Number(val || 0);
+            return Number.isInteger(num) ? num.toString() : num.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+        }
+
+        function renderAll() {
+            // Apply global seller & search filters
+            const filtered = records.filter(r => {
+                const matchSeller = currentSellerFilter === 'ALL' || r.seller === currentSellerFilter;
+                const matchSearch = !searchQuery || 
+                    r.client.toLowerCase().includes(searchQuery) ||
+                    r.item.toLowerCase().includes(searchQuery) ||
+                    r.payment.toLowerCase().includes(searchQuery) ||
+                    r.datetime.toLowerCase().includes(searchQuery) ||
+                    r.seller.toLowerCase().includes(searchQuery);
+                return matchSeller && matchSearch;
+            });
+
+            renderTotals(filtered);
+            renderTable('vendas', filtered.filter(r => r.category === 'vendas'));
+            renderTable('rifa17', filtered.filter(r => r.category === 'rifa17'));
+            renderTable('rifaasa', filtered.filter(r => r.category === 'rifaasa'));
+            renderRifaCounters(filtered);
+            renderVips();
+        }
+
+        function renderTotals(filteredRecords) {
+            let pixTotal = 0, pixAlex = 0, pixDuFlow = 0;
+            let warsTotal = 0, warsAlex = 0, warsDuFlow = 0;
+            let styleTotal = 0, styleAlex = 0, styleDuFlow = 0;
+            let itensTotal = 0;
+            let paidCount = 0, pendingCount = 0;
+
+            filteredRecords.forEach(r => {
+                const amt = Number(r.amount) || 0;
+                if (r.status === 'Pago') paidCount++;
+                else pendingCount++;
+
+                if (r.payment === 'PIX') {
+                    pixTotal += amt;
+                    if (r.seller === 'Alex') pixAlex += amt;
+                    if (r.seller === 'DuFlow') pixDuFlow += amt;
+                } else if (r.payment === 'WARS') {
+                    warsTotal += amt;
+                    if (r.seller === 'Alex') warsAlex += amt;
+                    if (r.seller === 'DuFlow') warsDuFlow += amt;
+                } else if (r.payment === 'STYLE') {
+                    styleTotal += amt;
+                    if (r.seller === 'Alex') styleAlex += amt;
+                    if (r.seller === 'DuFlow') styleDuFlow += amt;
+                } else if (r.payment === 'ITENS') {
+                    itensTotal += amt;
+                }
+            });
+
+            document.getElementById('total-pix').textContent = formatCurrencyBRL(pixTotal);
+            document.getElementById('pix-alex').textContent = formatCurrencyBRL(pixAlex);
+            document.getElementById('pix-duflow').textContent = formatCurrencyBRL(pixDuFlow);
+
+            document.getElementById('total-wars').textContent = `${formatNumberClean(warsTotal)} WAR`;
+            document.getElementById('wars-alex').textContent = formatNumberClean(warsAlex);
+            document.getElementById('wars-duflow').textContent = formatNumberClean(warsDuFlow);
+
+            document.getElementById('total-style').textContent = `${formatNumberClean(styleTotal)} STYLE`;
+            document.getElementById('style-alex').textContent = formatNumberClean(styleAlex);
+            document.getElementById('style-duflow').textContent = formatNumberClean(styleDuFlow);
+
+            document.getElementById('total-itens').textContent = `${formatNumberClean(itensTotal)} ITENS`;
+            document.getElementById('count-paid').textContent = paidCount;
+            document.getElementById('count-pending').textContent = pendingCount;
+        }
+
+        function renderRifaCounters(filteredRecords) {
+            // Rifa 17 WAR
+            const r17 = filteredRecords.filter(r => r.category === 'rifa17');
+            let r17Cotas = 0, r17WarSum = 0, r17WarCount = 0, r17PixSum = 0, r17PixCount = 0;
+            r17.forEach(r => {
+                r17Cotas += (Number(r.units) || 1);
+                if (r.payment === 'WARS') {
+                    r17WarSum += (Number(r.amount) || 0);
+                    r17WarCount++;
+                } else if (r.payment === 'PIX') {
+                    r17PixSum += (Number(r.amount) || 0);
+                    r17PixCount++;
+                }
+            });
+            document.getElementById('r17-cotas').textContent = r17Cotas;
+            document.getElementById('r17-war-total').textContent = `${formatNumberClean(r17WarSum)} WAR`;
+            document.getElementById('r17-war-count').textContent = `${r17WarCount} pgto`;
+            document.getElementById('r17-pix-total').textContent = formatCurrencyBRL(r17PixSum);
+            document.getElementById('r17-pix-count').textContent = `${r17PixCount} pgto`;
+
+            // Rifa Asa WAR 1.0
+            const rasa = filteredRecords.filter(r => r.category === 'rifaasa');
+            let rasaCotas = 0, rasaPixSum = 0, rasaPixCount = 0, rasaStyleSum = 0, rasaStyleCount = 0;
+            rasa.forEach(r => {
+                rasaCotas += (Number(r.units) || 1);
+                if (r.payment === 'PIX') {
+                    rasaPixSum += (Number(r.amount) || 0);
+                    rasaPixCount++;
+                } else if (r.payment === 'STYLE') {
+                    rasaStyleSum += (Number(r.amount) || 0);
+                    rasaStyleCount++;
+                }
+            });
+            document.getElementById('rasa-cotas').textContent = rasaCotas;
+            document.getElementById('rasa-pix-total').textContent = formatCurrencyBRL(rasaPixSum);
+            document.getElementById('rasa-pix-count').textContent = `${rasaPixCount} pgto`;
+            document.getElementById('rasa-style-total').textContent = `${formatNumberClean(rasaStyleSum)} STYLE`;
+            document.getElementById('rasa-style-count').textContent = `${rasaStyleCount} pgto`;
+        }
+
+        function renderTable(category, rows) {
+            const tbody = document.getElementById(`tbody-${category}`);
+            if (category === 'vendas') {
+                document.getElementById('badge-count-vendas').textContent = `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}`;
+            }
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 px-4 text-center text-gray-500 text-xs font-mono">
+                            <i class="fa-regular fa-folder-open text-lg block mb-1.5 text-gray-600"></i>
+                            Nenhum lançamento encontrado nesta categoria.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                const rowClass = {
+                    'PIX': 'row-pix',
+                    'WARS': 'row-wars',
+                    'STYLE': 'row-style',
+                    'ITENS': 'row-itens'
+                }[r.payment] || 'row-pix';
+
+                const badgePayment = {
+                    'PIX': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                    'WARS': 'bg-crimson/20 text-crimson-bright border-crimson/40',
+                    'STYLE': 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+                    'ITENS': 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                }[r.payment] || 'bg-white/10 text-white';
+
+                const formattedValue = r.payment === 'PIX'
+                    ? formatCurrencyBRL(r.amount)
+                    : `${formatNumberClean(r.amount)} ${r.payment}`;
+
+                const sellerBadge = r.seller === 'Alex'
+                    ? 'bg-crimson/20 text-crimson-bright border border-crimson/30'
+                    : 'bg-sky-500/15 text-sky-400 border border-sky-500/30';
+
+                const vip = getVipMatch(r.client);
+                const clientHTML = vip
+                    ? `<span class="inline-flex items-center gap-1.5 font-extrabold px-2 py-0.5 rounded-lg border" style="color: ${vip.color}; border-color: ${vip.color}55; background-color: ${vip.color}15;">
+                         <i class="fa-solid fa-crown text-[10px]"></i> ${escapeHTML(r.client)}
+                       </span>`
+                    : `<span class="font-bold text-white">${escapeHTML(r.client)}</span>`;
+
+                const statusHTML = r.status === 'Pago'
+                    ? `<button onclick="toggleRecordStatus('${r.id}')" title="Clique para marcar como Pendente" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-bold transition flex items-center gap-1">
+                         <i class="fa-solid fa-circle-check"></i> Pago
+                       </button>`
+                    : `<button onclick="toggleRecordStatus('${r.id}')" title="Clique para marcar como Pago" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 text-xs font-bold transition flex items-center gap-1 animate-pulse">
+                         <i class="fa-solid fa-clock"></i> Pendente
+                       </button>`;
+
+                const itemOrCotasHTML = category === 'vendas'
+                    ? `<span class="text-gray-200 font-medium">${escapeHTML(r.item)}</span> <span class="text-xs font-mono text-gray-400">(${r.units}x)</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-white/5 font-mono text-xs text-gray-200">${r.units} ${r.units === 1 ? 'cota' : 'cotas'}</span>`;
+
+                return `
+                    <tr class="table-row-item ${rowClass}">
+                        <td class="py-3 px-4 font-mono text-xs text-gray-400 whitespace-nowrap">${escapeHTML(r.datetime)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${sellerBadge}">${escapeHTML(r.seller)}</span>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">${clientHTML}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${itemOrCotasHTML}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold tracking-wide ${badgePayment}">${r.payment}</span>
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-white whitespace-nowrap">${formattedValue}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${statusHTML}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openEditModal('${r.id}')" title="Editar" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="deleteRecord('${r.id}')" title="Excluir" class="p-1.5 rounded-lg text-gray-400 hover:text-crimson-bright hover:bg-crimson/15 transition">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderVips() {
+            const container = document.getElementById('vip-list-container');
+            document.getElementById('vip-count-badge').textContent = `${vipClients.length} VIPs`;
+
+            // Count purchases per client across all records
+            const purchaseCounts = {};
+            records.forEach(r => {
+                const key = r.client.trim().toLowerCase();
+                purchaseCounts[key] = (purchaseCounts[key] || 0) + (Number(r.units) || 1);
+            });
+
+            if (vipClients.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">Nenhum cliente VIP cadastrado ainda.</p>`;
+            } else {
+                container.innerHTML = vipClients.map(vip => {
+                    const count = purchaseCounts[vip.nick.trim().toLowerCase()] || 0;
+                    return `
+                        <div class="p-3 rounded-xl bg-charcoal/90 border transition hover:brightness-110 flex items-center justify-between gap-2"
+                             style="border-color: ${vip.color}55; box-shadow: inset 3px 0 0 ${vip.color};">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-crown text-xs shrink-0" style="color: ${vip.color};"></i>
+                                    <input type="text" value="${escapeHTML(vip.nick)}"
+                                        onblur="updateVipNick('${vip.id}', this.value)"
+                                        onkeydown="if(event.key==='Enter') this.blur()"
+                                        title="Clique para editar o Nick"
+                                        class="bg-transparent font-extrabold text-sm focus:bg-obsidian focus:px-2 focus:py-0.5 rounded outline-none w-full truncate"
+                                        style="color: ${vip.color};">
+                                </div>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-[11px] text-gray-400 truncate">${escapeHTML(vip.tag)}</span>
+                                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/5 text-gray-300 shrink-0">
+                                        ${count} ${count === 1 ? 'compra/cota' : 'compras/cotas'}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <input type="color" value="${vip.color}" onchange="updateVipColor('${vip.id}', this.value)"
+                                    title="Alterar cor de destaque"
+                                    class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0">
+                                <button onclick="deleteVip('${vip.id}')" title="Remover VIP" class="p-1.5 rounded-lg text-gray-500 hover:text-crimson-bright hover:bg-crimson/10 transition">
+                                    <i class="fa-solid fa-xmark text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Automatic Top Buyers Ranking
+            const topContainer = document.getElementById('top-buyers-auto');
+            const buyerMap = {};
+            records.forEach(r => {
+                const name = r.client.trim();
+                const key = name.toLowerCase();
+                if (!buyerMap[key]) {
+                    buyerMap[key] = { name, totalUnits: 0, ops: 0 };
+                }
+                buyerMap[key].totalUnits += (Number(r.units) || 1);
+                buyerMap[key].ops += 1;
+            });
+
+            const sortedBuyers = Object.values(buyerMap)
+                .sort((a, b) => b.totalUnits - a.totalUnits)
+                .slice(0, 4);
+
+            if (sortedBuyers.length === 0) {
+                topContainer.innerHTML = `<p class="text-gray-600 text-[11px]">Aguardando lançamentos...</p>`;
+            } else {
+                topContainer.innerHTML = sortedBuyers.map((b, index) => {
+                    const medals = ['text-amber-400', 'text-gray-300', 'text-amber-600', 'text-gray-500'];
+                    return `
+                        <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-white/[0.02]">
+                            <span class="flex items-center gap-2 font-semibold text-gray-200 truncate">
+                                <span class="font-mono font-bold ${medals[index]}">#${index + 1}</span>
+                                <span class="truncate">${escapeHTML(b.name)}</span>
+                            </span>
+                            <span class="font-mono text-[11px] text-crimson-bright font-bold shrink-0">${b.totalUnits} unid. (${b.ops}x)</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ==========================================
+        // 8. EXPORT / IMPORT BACKUP & CSV
+        // ==========================================
+        function exportJSON() {
+            const payload = {
+                app: 'ALEX RIFAS CONTABEIS',
+                exportedAt: getFormattedNow(),
+                exportedBy: currentUser,
+                records,
+                vipClients
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `alex-rifas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON baixado! Envie para o parceiro sincronizar.', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.records)) {
+                        records = data.records;
+                        saveRecords();
+                    }
+                    if (Array.isArray(data.vipClients)) {
+                        vipClients = data.vipClients;
+                        saveVips();
+                    }
+                    renderAll();
+                    showToast('Backup restaurado com sucesso!', 'success');
+                } catch (err) {
+                    showToast('Arquivo JSON inválido.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            const headers = ['Data/Hora', 'Categoria', 'Vendedor', 'Cliente', 'Item', 'Unidades', 'Pagamento', 'Valor', 'Status'];
+            const catNames = {
+                'vendas': 'Vendas Style/Geral',
+                'rifa17': 'Rifa de 17 WAR',
+                'rifaasa': 'Rifa Asa WAR 1.0'
+            };
+
+            const lines = [headers.join(';')];
+            records.forEach(r => {
+                lines.push([
+                    `"${r.datetime}"`,
+                    `"${catNames[r.category] || r.category}"`,
+                    `"${r.seller}"`,
+                    `"${r.client}"`,
+                    `"${r.item}"`,
+                    r.units,
+                    `"${r.payment}"`,
+                    String(r.amount).replace('.', ','),
+                    `"${r.status}"`
+                ].join(';'));
+            });
+
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `alex-rifas-planilha-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Planilha CSV/Excel exportada!', 'success');
+        }
+
+        // ==========================================
+        // 9. UI UTILITIES (TOAST, CONFIRM, ESCAPE)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'border-emerald-500/50 bg-charcoal text-emerald-300',
+                error: 'border-crimson bg-charcoal text-crimson-bright',
+                info: 'border-white/20 bg-charcoal text-white'
+            }[type] || 'border-white/20 bg-charcoal text-white';
+
+            const icon = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-xmark text-crimson-bright',
+                info: 'fa-circle-info text-crimson-bright'
+            }[type] || 'fa-circle-info';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-semibold animate-fade-in ${styles}`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
